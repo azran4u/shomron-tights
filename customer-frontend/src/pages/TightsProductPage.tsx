@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import FirebaseStorageImage from "../components/FirebaseStorageImage";
 import Button from "@mui/material/Button";
 import { isNil, uniq } from "lodash";
@@ -24,6 +24,13 @@ interface TightsProductFormValues {
   size: string;
   color: string;
   count: number;
+}
+
+function sizeSortRank(product: Product) {
+  const text = String(product.size_sort_order ?? "").trim();
+  const value = Number(text);
+  if (text === "" || !Number.isFinite(value)) return Number.POSITIVE_INFINITY;
+  return value;
 }
 
 const TightsProductPage: React.FC = () => {
@@ -115,6 +122,11 @@ const TightsProductPage: React.FC = () => {
     return res;
   }, [products, values.denier]);
 
+  const sizeContextRef = useRef({
+    denier: values.denier,
+    leg: values.leg,
+  });
+
   const availableSizes = useMemo(() => {
     const res = uniq(
       products
@@ -122,11 +134,24 @@ const TightsProductPage: React.FC = () => {
           (product) =>
             product.denier === values.denier && product.leg === values.leg
         )
-        .sort((a, b) => +a.size_sort_order - +b.size_sort_order)
+        .sort((a, b) => sizeSortRank(a) - sizeSortRank(b))
         .map((x) => x.size)
     );
 
-    if (!res.includes(values.size)) {
+    if (res.length === 0) return res;
+
+    const denierOrLegChanged =
+      sizeContextRef.current.denier !== values.denier ||
+      sizeContextRef.current.leg !== values.leg;
+    sizeContextRef.current = {
+      denier: values.denier,
+      leg: values.leg,
+    };
+
+    if (
+      (denierOrLegChanged || !res.includes(values.size)) &&
+      values.size !== res[0]
+    ) {
       setFieldValue("size", res[0]);
     }
 
