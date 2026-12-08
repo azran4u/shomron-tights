@@ -122,6 +122,7 @@ const TightsProductPage: React.FC = () => {
           (product) =>
             product.denier === values.denier && product.leg === values.leg
         )
+        .sort((a, b) => +a.size_sort_order - +b.size_sort_order)
         .map((x) => x.size)
     );
 
